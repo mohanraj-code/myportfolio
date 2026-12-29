@@ -62,6 +62,11 @@ const Story = () => {
               {c.text.map((t) => (
                 <Words key={t} text={t} />
               ))}
+              <ul className="chips" aria-label={`Tech I used in ${c.year}`}>
+                {c.stack.map((name) => (
+                  <li key={name}>{name}</li>
+                ))}
+              </ul>
               {c.year === 2021 && (
                 <div className="row">
                   <button type="button" className="pill" data-turn>

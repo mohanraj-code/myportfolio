@@ -183,35 +183,56 @@ function morph(a: Block[], b: Block[], w: number): Block[] {
 
 /**
  * The timeline under the header. The year counter always stays in the centre and the line slides
- * behind it. Between two years the digits spin and the line grows branches that are cut off again.
+ * behind it. The line always fills the width of the page and fades out at both sides. Between two
+ * years the digits spin and branches grow like the traces of a circuit board.
  */
 function createTimeline(nav: HTMLElement, calm: boolean, on: AddEventListenerOptions) {
-  const path = (c: string) => nav.querySelector<SVGPathElement>(`.${c}`)!, ahead = path("ahead"), past = path("past"), ticks = path("ticks"), branch = path("branch");
+  const path = (c: string) => nav.querySelector<SVGPathElement>(`.${c}`)!;
+  const ahead = path("ahead"), past = path("past"), ticks = path("ticks"), branch = path("branch");
   const wheels = [...nav.querySelector(".clock")!.children] as HTMLElement[], digits = chapters.map((c) => [...String(c.year)].map(Number));
-  let half = 0, mid = 0, gap = 1;
+  let half = 0, mid = 0, gap = 1, born = -1, size = 1;
   const measure = () => {
     half = nav.clientWidth / 2; mid = nav.clientHeight / 2; gap = clamp(nav.clientWidth * 0.2, 120, 230);
+    size = mid / 42;
     nav.style.setProperty("--gap", `${gap}px`);
   };
   measure(); addEventListener("resize", measure, on);
 
   return (a: number, b: number, change: number, t: number) => {
+    if (born < 0) born = t;
     const k = calm ? Math.round(change) : smooth(change), burst = calm ? 0 : Math.sin(change * Math.PI), at = (a + (b - a) * k) * gap;
-    const wave = (s: number) => burst * 7 * Math.sin(s * 0.05 - t * 9) * Math.exp(-(((s - at) / (gap * 0.8)) ** 2));
-    const point = (s: number, off: number) => `${(half + s - at).toFixed(1)} ${(mid + off).toFixed(1)}`;
-    const line = (from: number, to: number) => { let d = ""; for (let s = from; from < to; s = Math.min(to, s + 7)) { d += `${d ? "L" : "M"}${point(s, wave(s))}`; if (s >= to) break; } return d; };
-    const first = Math.max(0, at - half);
-    past.setAttribute("d", line(first, at)); ahead.setAttribute("d", line(at, at + half));
+    const grown = calm ? 1 : smooth(clamp((t - born) / 1.8));
+    const x = (s: number) => half + s - at, xy = (s: number, off: number) => `${x(s).toFixed(1)} ${(mid + off).toFixed(1)}`;
+    const wave = (s: number) => burst * 2 * Math.sin(s * 0.05 - t * 9) * Math.exp(-(((s - at) / (gap * 0.8)) ** 2));
+    const line = (from: number, to: number) => { let d = ""; for (let s = from; from < to; s = Math.min(to, s + 7)) { d += `${d ? "L" : "M"}${xy(s, wave(s))}`; if (s >= to) break; } return d; };
+    const first = at - half * grown, stop = at + half * grown;
+    past.setAttribute("d", line(first, at)); ahead.setAttribute("d", line(at, stop));
+
     let d = "";
-    for (let m = Math.ceil((first / gap) * 12); (m * gap) / 12 < at + half; m++) if (m % 12) d += `M${point((m * gap) / 12, 11)}v${m % 6 ? 4 : 7}`;
+    for (let m = Math.ceil((first / gap) * 12); (m * gap) / 12 < stop; m++) if (m % 12 || m < 0 || m / 12 >= chapters.length) d += `M${xy((m * gap) / 12, 10)}v${m % 6 ? 3 : 5}`;
     ticks.setAttribute("d", d);
+
+    // one trace: 45 degrees out, straight along, sometimes one more step, then a round pad
+    const trace = (from: number, way: number, side: number, lane: number, run: number, step: number, amount: number) => {
+      const long = (lane + step) * Math.SQRT2 + run + (step && 20);
+      let left = long * amount, s = from, off = 0, d = `M${xy(s, wave(s))}`;
+      if (amount <= 0) return "";
+      for (const [dx, dy] of [[lane, lane], [run, 0], [step, step], [step && 20, 0]]) {
+        const part = Math.hypot(dx, dy); if (!part || left <= 0) continue;
+        const f = Math.min(1, left / part); left -= part; s += dx * f * way; off += dy * f * side; d += `L${xy(s, off)}`;
+      }
+      return `${d}M${xy(s, off)}a2.2 2.2 0 1 0 ${4.4 * way} 0a2.2 2.2 0 1 0 ${-4.4 * way} 0`;
+    };
+
     d = "";
-    if (burst > 0.02) for (let i = 0; i < 9; i++) {
-      const s = at + (rnd(i) - 0.55) * gap * 1.5, out = (12 + rnd(i + 4) * 20) * (i % 2 ? 1 : -1) * burst, run = (50 + rnd(i + 8) * 100) * burst;
-      if (s > 0) d += `M${point(s, wave(s))}C${point(s + run * 0.4, 0)} ${point(s + run * 0.45, out)} ${point(s + run, out)}`;
+    if (burst > 0.02) for (let i = 0; i < 6; i++) {
+      const id = a * 20 + i, lane = (23 - (i >> 1) * 6) * size; // the outer lanes leave first, so traces never cross
+      d += trace((a + 0.12 + (i >> 1) * 0.2 + rnd(id) * 0.1) * gap, 1, i % 2 ? 1 : -1, lane, 14 + rnd(id + 7) * gap * 0.24, rnd(id + 3) > 0.5 && i < 2 ? 5 * size : 0, clamp(burst * 1.35));
     }
-    branch.setAttribute("d", d); branch.style.opacity = burst.toFixed(2);
+    branch.setAttribute("d", d); branch.style.opacity = clamp(burst * 2).toFixed(2);
+
     nav.style.setProperty("--x", `${at.toFixed(1)}px`);
+    nav.style.setProperty("--label", (1 - 0.85 * clamp(burst * 2)).toFixed(2)); // years step back while the branches are out
     wheels.forEach((el, n) => {
       const from = digits[a][n], to = digits[b][n], turns = from === to ? 0 : ((to - from + 10) % 10) + (n === 3 ? 20 : 10);
       el.style.setProperty("--d", ((from + turns * k) % 10).toFixed(3));
@@ -222,6 +243,8 @@ function createTimeline(nav: HTMLElement, calm: boolean, on: AddEventListenerOpt
 const rgb = (s: string): V3 => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)) as V3;
 const EDGE = 0.17; // part of a chapter, on each side, used to change scene
 const FLOOR = -2.3;
+// for upright screens: how tall each scene is, and how far its middle is below the centre
+const TALL = [9.3, 8.2, 8.8, 6.4, 7.2, 3.6, 7.2, 7.8, 5.8], LOW = [0, 0, 0, 0, 1, 0, 1.1, 0, 0];
 
 /** Connects the page to the 3D scene. Returns a function that stops it. */
 export function startStory(root: HTMLElement): () => void {
@@ -231,6 +254,7 @@ export function startStory(root: HTMLElement): () => void {
   const canvas = find<HTMLCanvasElement>("canvas"), ghost = find(".ghost"), timeline = createTimeline(find(".marks"), calm, on);
   const sections = [...root.querySelectorAll<HTMLElement>("[data-chapter]")], copies = sections.map((s) => s.querySelector<HTMLElement>(".copy")!);
   const words = copies.map((c) => [...c.querySelectorAll<HTMLElement>(".word")]), marks = [...root.querySelectorAll<HTMLElement>(".marks a")];
+  const chips = copies.map((c) => [...c.querySelectorAll<HTMLElement>(".chips li")]);
   const seen = words.map((w) => w.map(() => -1)), hidden = copies.map(() => false);
   const colours = chapters.map((c) => rgb(c.background)), last = chapters.length - 1;
   let view: ReturnType<typeof createRenderer> = null;
@@ -238,7 +262,18 @@ export function startStory(root: HTMLElement): () => void {
   root.classList.add("on");
   if (!view) root.classList.add("flat");
 
-  let pos = -1, frameId = 0, before = 0, shown = -1;
+  // on an upright screen each scene gets the space between the timeline and its title
+  let room: { y: number; far: number }[] = [];
+  const measure = () => {
+    const h = canvas.clientHeight || innerHeight, top = find(".marks").getBoundingClientRect().bottom, far = Math.max(12.4, 10.6 / (innerWidth / h));
+    room = copies.map((c, n) => {
+      const end = (c.firstElementChild as HTMLElement).offsetTop - 4, distance = Math.max(far, (TALL[n] * h) / Math.max(90, end - top));
+      return { y: 1 - (2 * ((top + end) / 2 - (LOW[n] * h) / distance)) / h, far: distance };
+    });
+  };
+  measure();
+
+  let pos = -1, frameId = 0, before = 0, shown = -1, begin = -1;
   const mouse = { x: 0, y: 0, tx: 0, ty: 0 }, box = { to: 0, at: 0, frame: 0 };
 
   const target = () => {
@@ -267,6 +302,13 @@ export function startStory(root: HTMLElement): () => void {
       el.style.transform = calm ? "" : `translate3d(0,${((1 - show) * (p < 0.5 ? 36 : -36)).toFixed(1)}px,0)`;
       el.classList.toggle("live", show > 0.5);
       if (show > 0) {
+        // chips float in from the left and the right, and leave on the other side
+        if (!calm) chips[n].forEach((s, m) => {
+          const come = n === 0 ? clamp((t * 1000 - begin - 250 - m * 110) / 1000) : clamp((p - 0.2 - m * 0.022) / 0.24), go = n === last ? 0 : clamp((p - 0.7 - m * 0.012) / 0.14);
+          const away = (1 - come) ** 3, x = (m % 2 ? 1 : -1) * (away - go * go) * innerWidth * 0.55;
+          s.style.transform = `translate3d(${x.toFixed(1)}px,${(Math.sin((away + go * go) * Math.PI) * (m % 3 - 1) * 26).toFixed(1)}px,0)`;
+          s.style.opacity = clamp(come * 1.6 - go).toFixed(2);
+        });
         // the first chapter is already readable, so it stays bright
         const lit = calm || n === 0 ? 999 : clamp((p - 0.2) / 0.3) * (words[n].length + 6);
         words[n].forEach((s, m) => {
@@ -301,7 +343,7 @@ export function startStory(root: HTMLElement): () => void {
     view.draw(list, {
       dark, floorY: FLOOR,
       shiftX: wide ? lerp(side(a), side(b), k) * lerp(0.45, 0.43, clamp((aspect - 1.2) / 0.8)) : 0,
-      shiftY: wide ? -0.09 : 0.29, distance: wide ? Math.max(12.4, 20.6 / aspect) : Math.max(12.4, 10.6 / aspect),
+      shiftY: wide ? -0.09 : lerp(room[a].y, room[b].y, k), distance: wide ? Math.max(12.4, 20.6 / aspect) : lerp(room[a].far, room[b].far, k),
     });
   }
 
@@ -313,6 +355,7 @@ export function startStory(root: HTMLElement): () => void {
     pos = pos < 0 || calm ? to : Math.abs(to - pos) < 0.0002 ? to : pos + (to - pos) * ease;
     mouse.x += (mouse.tx - mouse.x) * ease * 0.6; mouse.y += (mouse.ty - mouse.y) * ease * 0.6;
     box.at += (box.to - box.at) * ease * 0.7; box.frame += (box.at - box.frame) * ease * 0.32;
+    if (begin < 0) begin = ms;
     const moving = old !== pos || Math.abs(mouse.tx - mouse.x) + Math.abs(mouse.ty - mouse.y) > 0.002 || Math.abs(box.to - box.frame) > 0.002;
     if (moving || shown < 0) {
       scene(pos, ms / 1000);
@@ -322,11 +365,11 @@ export function startStory(root: HTMLElement): () => void {
     } else if (!calm && scenes[Math.round(clamp(pos, 0, last))].live) {
       // nobody is scrolling: half the frames are enough for the slow idle movement
       if ((rest = !rest)) scene(pos, ms / 1000);
-    }
+    } else if (ms - begin < 2200) scene(pos, ms / 1000); // the timeline is still drawing itself
   }
 
   addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && !calm) { mouse.tx = (e.clientX / innerWidth) * 2 - 1; mouse.ty = (e.clientY / innerHeight) * 2 - 1; } }, on);
-  addEventListener("resize", () => { pos = -1; }, on);
+  addEventListener("resize", () => { measure(); pos = -1; }, on);
   find("[data-turn]").addEventListener("click", () => { box.to += 1.1 + Math.random() * 1.6; }, on);
   marks.forEach((m, n) => m.addEventListener("click", (e) => { e.preventDefault(); go(n); }, on));
   find("[data-top]").addEventListener("click", (e) => { e.preventDefault(); go(0); }, on);

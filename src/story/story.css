@@ -29,20 +29,20 @@ body { margin: 0; background: #000; }
 .story header .pill { min-height: 32px; padding: 0 14px; font-size: 13px; }
 
 /* the timeline: the year stays in the centre and the line slides behind it */
-.story .marks { --amber: #b85c00; --gap: 20vw; --x: 0px; position: fixed; z-index: 3; inset: 56px 0 auto; height: 76px; overflow: hidden; pointer-events: none; -webkit-mask: linear-gradient(90deg, transparent, #000 16% 84%, transparent); mask: linear-gradient(90deg, transparent, #000 16% 84%, transparent); }
+.story .marks { --amber: #b85c00; --gap: 20vw; --x: 0px; position: fixed; z-index: 3; inset: 56px 0 auto; height: 84px; overflow: hidden; pointer-events: none; -webkit-mask: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.3) 10%, #000 34% 66%, rgb(0 0 0 / 0.3) 90%, transparent); mask: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.3) 10%, #000 34% 66%, rgb(0 0 0 / 0.3) 90%, transparent); }
 .story.dark-bar .marks { --amber: #ff9a2b; }
 .story .marks svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--amber); stroke-linecap: round; }
 .story .marks .ticks { stroke-width: 1; opacity: 0.4; }
 .story .marks .ahead { stroke-width: 1.5; opacity: 0.45; }
-.story .marks .past { stroke-width: 2.5; }
-.story .marks .branch { stroke-width: 1.5; }
+.story .marks .past { stroke-width: 2; }
+.story .marks .branch { stroke-width: 1.15; stroke-linejoin: round; }
 .story.dark-bar .marks svg { filter: drop-shadow(0 0 5px rgb(255 140 20 / 0.75)); }
 .story .marks a { position: absolute; left: 50%; top: 50%; width: 56px; height: 52px; margin: -26px 0 0 -28px; transform: translateX(calc(var(--i) * var(--gap) - var(--x))); color: var(--amber); text-align: center; text-decoration: none; pointer-events: auto; }
-.story .marks a::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: currentColor; transition: transform 0.2s; }
+.story .marks a::after { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: currentColor; transition: transform 0.2s; }
 .story .marks a:hover::after { transform: scale(1.5); }
-.story .marks a span { font: 600 13px/1 ui-monospace, "SF Mono", Consolas, monospace; }
+.story .marks a span { opacity: var(--label, 1); font: 600 11px/1 ui-monospace, "SF Mono", Consolas, monospace; }
 .story .marks a[aria-current] span { opacity: 0; }
-.story .clock { --row: 1.5em; position: absolute; left: 50%; top: 50%; display: flex; gap: 1px; padding: 0 11px; transform: translate(-50%, -50%); border-radius: 8px; overflow: hidden; background: #1a0d02; color: #ffa63d; font: 600 27px/1.5 ui-monospace, "SF Mono", Consolas, monospace; text-shadow: 0 0 9px rgb(255 140 20 / 0.85); box-shadow: 0 0 0 1px #5a3108, 0 4px 18px rgb(0 0 0 / 0.25); }
+.story .clock { --row: 1.5em; position: absolute; left: 50%; top: 50%; display: flex; gap: 1px; padding: 0 8px; transform: translate(-50%, -50%); border-radius: 6px; overflow: hidden; background: #1a0d02; color: #ffa63d; font: 600 20px/1.5 ui-monospace, "SF Mono", Consolas, monospace; text-shadow: 0 0 9px rgb(255 140 20 / 0.85); box-shadow: 0 0 0 1px #5a3108, 0 4px 18px rgb(0 0 0 / 0.25); }
 .story .clock::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(26 13 2 / 0.9), transparent 32% 68%, rgb(26 13 2 / 0.9)), repeating-linear-gradient(rgb(0 0 0 / 0.28) 0 1px, transparent 1px 3px); }
 .story .clock span { display: block; width: 1ch; height: var(--row); overflow: hidden; }
 .story .clock i { display: block; width: 1ch; font-style: normal; white-space: pre; transform: translateY(calc(var(--d) * var(--row) * -1)); }
@@ -54,6 +54,9 @@ body { margin: 0; background: #000; }
 .story section:nth-of-type(even) .copy { margin-left: auto; margin-right: max(7vw, 60px); }
 .story h1, .story h2 { margin: 0; font-weight: 700; font-size: clamp(34px, min(4.7vw, 8.4svh), 76px); line-height: 1.06; letter-spacing: -0.032em; text-wrap: balance; }
 .story p { margin: 0; font-size: clamp(17px, 1.5vw, 23px); font-weight: 500; letter-spacing: -0.012em; text-wrap: pretty; }
+.story .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.story .chips li { padding: 6px 13px; border: 1px solid var(--line); border-radius: 999px; background: rgb(255 255 255 / 0.6); font-size: 14px; font-weight: 500; line-height: 1.3; white-space: nowrap; }
+.story .dark .chips li { background: rgb(255 255 255 / 0.09); }
 .story .row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
 .story.on .copy { position: fixed; top: 0; left: 0; opacity: 0; pointer-events: none; will-change: opacity, transform; }
 .story.on section:nth-of-type(even) .copy { left: auto; right: 0; }
@@ -65,8 +68,10 @@ body { margin: 0; background: #000; }
   .story.on .copy, .story.on section:nth-of-type(even) .copy { left: 0; right: 0; max-width: 640px; margin-inline: auto; }
   .story h1, .story h2 { font-size: clamp(28px, min(7.8vw, 4.6svh), 52px); }
   .story p { font-size: clamp(15.5px, min(4.2vw, 2.25svh), 20px); line-height: 1.42; }
+  .story .chips { gap: 5px; }
+  .story .chips li { padding: 3px 9px; font-size: 12px; }
   .story .ghost { place-items: start center; padding-top: 13svh; font-size: 44vw; }
   .story .marks { inset: 54px 0 auto; height: 68px; }
-  .story .clock { font-size: 22px; }
+  .story .clock { font-size: 18px; }
   .story section { height: 220svh; }
 }
