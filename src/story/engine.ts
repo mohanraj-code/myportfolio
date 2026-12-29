@@ -26,6 +26,7 @@ float lit(vec4 s, float spread){
 }`;
 const BLOCK_FS = `#version 300 es
 precision highp float; in vec3 vN, vP; in vec4 vC, vS; uniform vec3 uEye, uSun; uniform float uDark; out vec4 o; ${SHADOW}
+float dots(vec2 p){ return fract(sin(dot(floor(p), vec2(12.9898, 78.233)))*43758.5453); }
 vec3 film(vec3 x){ return clamp((x*(2.51*x + 0.03))/(x*(2.43*x + 0.59) + 0.14), 0.0, 1.0); }
 void main(){
   vec3 n = normalize(vN), v = normalize(uEye - vP), h = normalize(v + uSun);
@@ -35,7 +36,10 @@ void main(){
   float f = pow(1.0 - max(dot(n, v), 0.0), 4.0), top = smoothstep(0.55, 0.95, reflect(-v, n).y);
   vec3 c = vC.rgb*(amb + d*mix(0.78, 1.15, uDark));
   c += pow(max(dot(n, h), 0.0), 70.0)*0.55*s + top*mix(0.05, 0.10, uDark) + f*mix(vec3(0.16), vec3(0.34, 0.42, 0.62), uDark);
-  c = mix(c, vC.rgb*1.5, vC.a);
+  c = mix(c, vC.rgb*1.5, min(vC.a, 1.0));
+  // a pencil leaves small gaps where the paper is rough
+  float lead = clamp(vC.a - 1.0, 0.0, 1.0), grain = dots(gl_FragCoord.xy*0.7)*0.6 + dots(gl_FragCoord.xy*0.31 + 7.0)*0.4;
+  c *= mix(1.0, 0.16 + 1.2*smoothstep(0.15, 0.8, grain), lead);
   o = vec4(pow(film(c), vec3(1.0/2.2)), 1.0);
 }`;
 const FLOOR_VS = `#version 300 es
@@ -170,11 +174,11 @@ function morph(a: Block[], b: Block[], w: number): Block[] {
   const hidden = (x: Block): Block => ({ ...x, h: [0, 0, 0], r: 0 });
   for (let i = 0; i < n; i++) {
     const A = a[i] ?? hidden(a[i % a.length]), B = b[i] ?? hidden(b[i % b.length]);
-    const t = smooth(clamp(w * 1.5 - rnd(i) * 0.5)), burst = Math.sin(t * Math.PI);
+    const t = smooth(clamp(w * 1.2 - rnd(i) * 0.2)), burst = Math.sin(t * Math.PI);
     const mix = (x: V3, y: V3): V3 => [lerp(x[0], y[0], t), lerp(x[1], y[1], t), lerp(x[2], y[2], t)];
     const p = mix(A.p, B.p);
     out.push({
-      p: [p[0] + (rnd(i + 1) - 0.5) * 1.9 * burst, p[1] + (rnd(i + 2) - 0.4) * 1.5 * burst, p[2] + (rnd(i + 3) - 0.3) * 1.9 * burst],
+      p: [p[0] + (rnd(i + 1) - 0.5) * 0.7 * burst, p[1] + (rnd(i + 2) - 0.4) * 0.5 * burst, p[2] + (rnd(i + 3) - 0.3) * 0.9 * burst],
       h: mix(A.h, B.h), r: lerp(A.r, B.r, t), q: mixQ(A.q, B.q, t), c: mix(A.c, B.c), e: lerp(A.e, B.e, t),
     });
   }
@@ -241,8 +245,14 @@ function createTimeline(nav: HTMLElement, calm: boolean, on: AddEventListenerOpt
 }
 
 const rgb = (s: string): V3 => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)) as V3;
+const STILL = 3.2; // the scenes do not move on their own
 const EDGE = 0.17; // part of a chapter, on each side, used to change scene
 const FLOOR = -2.3;
+// Pose to pose: scrolling only chooses the year. The change then plays by itself and always
+// ends in the still pose of that chapter, so there is no half-way point to stop at.
+const POSE = chapters.map((_, n) => (n === 0 ? 0 : n + 0.6));
+const PACE = 4.4; // how fast the change plays; about a second and a half until it is still
+const GIVE = 0.05; // how much the pose yields to the scroll before the year changes
 // for upright screens: how tall each scene is, and how far its middle is below the centre
 const TALL = [9.3, 8.2, 8.8, 6.4, 7.2, 3.6, 7.2, 7.8, 5.8], LOW = [0, 0, 0, 0, 1, 0, 1.1, 0, 0];
 
@@ -253,9 +263,8 @@ export function startStory(root: HTMLElement): () => void {
   const find = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
   const canvas = find<HTMLCanvasElement>("canvas"), ghost = find(".ghost"), timeline = createTimeline(find(".marks"), calm, on);
   const sections = [...root.querySelectorAll<HTMLElement>("[data-chapter]")], copies = sections.map((s) => s.querySelector<HTMLElement>(".copy")!);
-  const words = copies.map((c) => [...c.querySelectorAll<HTMLElement>(".word")]), marks = [...root.querySelectorAll<HTMLElement>(".marks a")];
-  const chips = copies.map((c) => [...c.querySelectorAll<HTMLElement>(".chips li")]);
-  const seen = words.map((w) => w.map(() => -1)), hidden = copies.map(() => false);
+  const marks = [...root.querySelectorAll<HTMLElement>(".marks a")];
+  const hidden = copies.map(() => false);
   const colours = chapters.map((c) => rgb(c.background)), last = chapters.length - 1;
   let view: ReturnType<typeof createRenderer> = null;
   try { view = createRenderer(canvas); } catch { view = null; }
@@ -264,25 +273,25 @@ export function startStory(root: HTMLElement): () => void {
 
   // on an upright screen each scene gets the space between the timeline and its title
   let room: { y: number; far: number }[] = [];
+  let step = 1; // how far to scroll for one chapter
   const measure = () => {
     const h = canvas.clientHeight || innerHeight, top = find(".marks").getBoundingClientRect().bottom, far = Math.max(12.4, 10.6 / (innerWidth / h));
     room = copies.map((c, n) => {
       const end = (c.firstElementChild as HTMLElement).offsetTop - 4, distance = Math.max(far, (TALL[n] * h) / Math.max(90, end - top));
       return { y: 1 - (2 * ((top + end) / 2 - (LOW[n] * h) / distance)) / h, far: distance };
     });
+    step = Math.max(1, sections[1].offsetTop - sections[0].offsetTop);
   };
   measure();
 
   let pos = -1, frameId = 0, before = 0, shown = -1, begin = -1;
   const mouse = { x: 0, y: 0, tx: 0, ty: 0 }, box = { to: 0, at: 0, frame: 0 };
 
+  let now = 0;
   const target = () => {
-    const vh = innerHeight;
-    for (let i = last; i >= 0; i--) {
-      const r = sections[i].getBoundingClientRect();
-      if (r.top <= 0.5 || i === 0) return i + clamp(-r.top / (i === last ? (r.height - vh) / 0.78 : r.height), 0, i === last ? 0.78 : 0.9999);
-    }
-    return 0;
+    const at = -sections[0].getBoundingClientRect().top / step;
+    if (pos < 0 || Math.abs(at - now) > 0.56) now = clamp(Math.round(at), 0, last); // a little more than half, so it never flickers
+    return POSE[now] + (calm ? 0 : clamp(at - now, now === 0 ? 0 : -0.5, now === last ? 0 : 0.5) * GIVE);
   };
 
   function page(u: number, t: number) {
@@ -299,23 +308,8 @@ export function startStory(root: HTMLElement): () => void {
       if (show <= 0 && hidden[n]) return;
       hidden[n] = show <= 0;
       el.style.opacity = show.toFixed(3);
-      el.style.transform = calm ? "" : `translate3d(0,${((1 - show) * (p < 0.5 ? 36 : -36)).toFixed(1)}px,0)`;
+      el.style.transform = calm ? "" : `translate3d(0,${((1 - show) * (p < 0.5 ? 28 : -28)).toFixed(1)}px,0)`;
       el.classList.toggle("live", show > 0.5);
-      if (show > 0) {
-        // chips float in from the left and the right, and leave on the other side
-        if (!calm) chips[n].forEach((s, m) => {
-          const come = n === 0 ? clamp((t * 1000 - begin - 250 - m * 110) / 1000) : clamp((p - 0.2 - m * 0.022) / 0.24), go = n === last ? 0 : clamp((p - 0.7 - m * 0.012) / 0.14);
-          const away = (1 - come) ** 3, x = (m % 2 ? 1 : -1) * (away - go * go) * innerWidth * 0.55;
-          s.style.transform = `translate3d(${x.toFixed(1)}px,${(Math.sin((away + go * go) * Math.PI) * (m % 3 - 1) * 26).toFixed(1)}px,0)`;
-          s.style.opacity = clamp(come * 1.6 - go).toFixed(2);
-        });
-        // the first chapter is already readable, so it stays bright
-        const lit = calm || n === 0 ? 999 : clamp((p - 0.2) / 0.3) * (words[n].length + 6);
-        words[n].forEach((s, m) => {
-          const v = Math.round(lerp(0.36, 1, clamp((lit - m) / 6)) * 50) / 50;
-          if (v !== seen[n][m]) s.style.opacity = String((seen[n][m] = v));
-        });
-      }
     });
     ghost.style.opacity = (Math.abs(w - 0.5) * 2 * (w === 0 || w === 1 ? 1 : 0.999)).toFixed(3);
     if (near !== shown) {
@@ -330,11 +324,11 @@ export function startStory(root: HTMLElement): () => void {
   function scene(u: number, t: number) {
     const { a, b, w, k, dark } = page(u, t);
     if (!view) return;
-    const extra = { box: box.at, frame: box.frame }, qa = clamp(u - a), qb = clamp(u - b);
-    let list = w < 1 ? scenes[a].blocks(calm ? 0.68 : qa, t, extra) : [];
-    if (w > 0) { const next = scenes[b].blocks(calm ? 0.68 : qb, t, extra); list = w < 1 ? morph(list, next, calm ? Math.round(w) : w) : next; }
+    const extra = { box: box.at, frame: box.frame, drawn: calm ? 1 : clamp((t * 1000 - begin) / 2000) }, qa = clamp(u - a), qb = clamp(u - b);
+    let list = w < 1 ? scenes[a].blocks(qa, STILL, extra) : [];
+    if (w > 0) { const next = scenes[b].blocks(qb, STILL, extra); list = w < 1 ? morph(list, next, calm ? Math.round(w) : w) : next; }
     if (mouse.x || mouse.y) {
-      const g = mulQ(turn("y", mouse.x * 0.16), turn("x", mouse.y * 0.1));
+      const g = mulQ(turn("y", mouse.x * 0.07), turn("x", mouse.y * 0.05));
       list = list.map((v) => ({ ...v, p: rotate(g, v.p), q: mulQ(g, v.q) }));
     }
     const aspect = innerWidth / innerHeight, wide = aspect > 1.05, side = (n: number) => (n % 2 ? -1 : 1);
@@ -347,12 +341,16 @@ export function startStory(root: HTMLElement): () => void {
     });
   }
 
-  let slow = 0, frames = 0, rest = false;
+  let slow = 0, frames = 0, speed = 0, jump = 0;
   function loop(ms: number) {
     frameId = requestAnimationFrame(loop);
     const gap = ms - before, dt = Math.min(0.05, (ms - before) / 1000 || 0.016); before = ms;
-    const to = target(), ease = 1 - Math.exp(-dt * 9), old = pos;
-    pos = pos < 0 || calm ? to : Math.abs(to - pos) < 0.0002 ? to : pos + (to - pos) * ease;
+    const first = pos < 0, to = target(), ease = 1 - Math.exp(-dt * 9), old = pos;
+    // a far jump is a cut: fade out, change the year, let it enter as usual
+    if (!first && !calm && !jump && Math.abs(to - pos) > 1.9) { jump = ms; root.classList.add("cut"); }
+    if (jump) { if (ms - jump > 200) { pos = now === 0 ? 0.84 : now + 0.15; speed = jump = 0; root.classList.remove("cut"); } }
+    else if (first || calm || (Math.abs(to - pos) < 0.0004 && Math.abs(speed) < 0.002)) { pos = to; speed = 0; }
+    else for (let i = 0; i < 4; i++) { speed += (PACE * PACE * (to - pos) - 2 * PACE * speed) * (dt / 4); pos = clamp(pos + speed * (dt / 4), 0, last + 0.78); }
     mouse.x += (mouse.tx - mouse.x) * ease * 0.6; mouse.y += (mouse.ty - mouse.y) * ease * 0.6;
     box.at += (box.to - box.at) * ease * 0.7; box.frame += (box.at - box.frame) * ease * 0.32;
     if (begin < 0) begin = ms;
@@ -362,22 +360,16 @@ export function startStory(root: HTMLElement): () => void {
       // after 24 moving frames, check the speed: under about 42 frames a second, draw fewer pixels
       if (gap < 1000) { slow += gap; frames++; }
       if (frames === 24) { if (slow / frames > 24) view?.easier(); slow = frames = 0; }
-    } else if (!calm && scenes[Math.round(clamp(pos, 0, last))].live) {
-      // nobody is scrolling: half the frames are enough for the slow idle movement
-      if ((rest = !rest)) scene(pos, ms / 1000);
-    } else if (ms - begin < 2200) scene(pos, ms / 1000); // the timeline is still drawing itself
+    } else if (ms - begin < 2400) scene(pos, ms / 1000); // the timeline is still drawing itself
   }
 
   addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && !calm) { mouse.tx = (e.clientX / innerWidth) * 2 - 1; mouse.ty = (e.clientY / innerHeight) * 2 - 1; } }, on);
-  addEventListener("resize", () => { measure(); pos = -1; }, on);
+  addEventListener("resize", () => { measure(); shown = -1; }, on);
   find("[data-turn]").addEventListener("click", () => { box.to += 1.1 + Math.random() * 1.6; }, on);
   marks.forEach((m, n) => m.addEventListener("click", (e) => { e.preventDefault(); go(n); }, on));
   find("[data-top]").addEventListener("click", (e) => { e.preventDefault(); go(0); }, on);
   root.addEventListener("focusin", (e) => { const n = copies.findIndex((c) => c.contains(e.target as Node)); if (n >= 0 && !copies[n].classList.contains("live")) go(n); }, on);
-  function go(n: number) {
-    const s = sections[n];
-    scrollTo({ top: n === 0 ? 0 : s.offsetTop + (n === last ? s.offsetHeight - innerHeight : s.offsetHeight * 0.64), behavior: calm ? "instant" : "smooth" });
-  }
+  function go(n: number) { scrollTo({ top: sections[0].offsetTop + n * step, behavior: "instant" }); }
   frameId = requestAnimationFrame(loop);
-  return () => { cancelAnimationFrame(frameId); stop.abort(); root.classList.remove("on", "flat", "drawn"); };
+  return () => { cancelAnimationFrame(frameId); stop.abort(); root.classList.remove("on", "flat", "drawn", "cut"); };
 }

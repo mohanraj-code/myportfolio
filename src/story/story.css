@@ -48,8 +48,16 @@ body { margin: 0; background: #000; }
 .story .clock i { display: block; width: 1ch; font-style: normal; white-space: pre; transform: translateY(calc(var(--d) * var(--row) * -1)); }
 
 /* chapters */
-.story section { position: relative; height: 260svh; }
-.story section:last-of-type { height: 230svh; }
+.story section { position: relative; min-height: 100svh; }
+/* one chapter is a short scroll on a computer and one swipe on a phone */
+.story.on section { min-height: 0; height: 80svh; }
+.story.on section:last-of-type { height: 100svh; }
+@media (pointer: coarse) {
+  .story.on section:not(:last-of-type) { height: 45svh; }
+  .story.on section { scroll-snap-align: start; scroll-snap-stop: always; }
+  html:has(.story.on) { scroll-snap-type: y mandatory; }
+}
+.story.cut canvas, .story.cut .copy, .story.cut .ghost { opacity: 0 !important; transition: opacity 0.18s; }
 .story .copy { position: sticky; top: 0; display: flex; flex-direction: column; justify-content: center; gap: 22px; height: 100svh; padding-top: 88px; width: min(40rem, 41vw); margin-left: max(6vw, 28px); z-index: 2; }
 .story section:nth-of-type(even) .copy { margin-left: auto; margin-right: max(7vw, 60px); }
 .story h1, .story h2 { margin: 0; font-weight: 700; font-size: clamp(34px, min(4.7vw, 8.4svh), 76px); line-height: 1.06; letter-spacing: -0.032em; text-wrap: balance; }
@@ -73,5 +81,4 @@ body { margin: 0; background: #000; }
   .story .ghost { place-items: start center; padding-top: 13svh; font-size: 44vw; }
   .story .marks { inset: 54px 0 auto; height: 68px; }
   .story .clock { font-size: 18px; }
-  .story section { height: 220svh; }
 }

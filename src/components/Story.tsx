@@ -6,17 +6,6 @@ import "@/story/story.css";
 /** One wheel of the year counter. It starts again at 0 so that it can keep turning. */
 const DIGITS = "0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0";
 
-/** Splits a paragraph so that its words can light up one after another. */
-const Words = ({ text }: { text: string }) => (
-  <p>
-    {text.split(" ").map((w, i) => (
-      <span key={i} className="word">
-        {w}{" "}
-      </span>
-    ))}
-  </p>
-);
-
 const Story = () => {
   const root = useRef<HTMLElement>(null);
   useEffect(() => startStory(root.current!), []);
@@ -60,7 +49,7 @@ const Story = () => {
             <div className="copy">
               <Title>{c.title}</Title>
               {c.text.map((t) => (
-                <Words key={t} text={t} />
+                <p key={t}>{t}</p>
               ))}
               <ul className="chips" aria-label={`Tech I used in ${c.year}`}>
                 {c.stack.map((name) => (

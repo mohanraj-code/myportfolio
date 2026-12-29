@@ -7,18 +7,18 @@ export interface Block {
   r: number; // corner radius; r equal to h makes a ball
   q: Q; // rotation
   c: V3; // colour, linear
-  e: number; // glow, 0..1
+  e: number; // glow, 0..1; 2 is a pencil line
 }
 export interface Scene {
   /** q: progress through the chapter, 0..1. t: seconds. */
   blocks: (q: number, t: number, extra: Extra) => Block[];
-  /** True if the scene keeps moving when nobody scrolls. */
-  live?: boolean;
 }
 export interface Extra {
   /** How far the visitor has turned the relay box, and how far the search frame has followed. */
   box: number;
   frame: number;
+  /** How much of the pencil drawing is finished, 0..1. */
+  drawn: number;
 }
 
 const NONE: Q = [0, 0, 0, 1];
@@ -45,35 +45,77 @@ const place = (list: Block[], yaw: number, pitch: number, scale = 1, at: V3 = [0
   });
 };
 
-// 2018: a camera lens. The iris opens and the picture inside is made of pixels.
+/** A rotation that points the x axis along d. */
+const along = (d: V3): Q => {
+  const l = Math.hypot(...d) || 1, w = 1 + d[0] / l;
+  if (w < 1e-4) return [0, 1, 0, 0];
+  const n = Math.hypot(w, d[1] / l, d[2] / l);
+  return [0, -d[2] / l / n, d[1] / l / n, w / n];
+};
+
+// 2018: a pencil drawing of a camera lens. The iris opens and the picture inside is made of pixels.
+const LEAD: V3 = [0.3, 0.3, 0.315];
 const lens: Scene = {
-  blocks: (q) => {
-    const out: Block[] = [];
-    const ring = (n: number, R: number, z: number, h: V3, c: V3, r = 0.03) => {
+  blocks: (q, _t, { drawn }) => {
+    const out: Block[] = [], yaw = lerp(-0.95, -0.12, smooth(clamp(q * 1.2))), pitch = lerp(0.3, 0.06, q);
+    const front = 0.5, back = -0.75, view = mulQ(turn("x", pitch), turn("y", yaw));
+    // when: the moment, 0..1, at which this stroke is drawn
+    const stroke = (a: V3, b: V3, w: number, when: number) => {
+      const on = clamp((drawn * 1.15 - when) * 9);
+      if (on <= 0 || w < 0.0015) return;
+      const d: V3 = [(b[0] - a[0]) * on, (b[1] - a[1]) * on, (b[2] - a[2]) * on];
+      out.push(block([a[0] + d[0] / 2, a[1] + d[1] / 2, a[2] + d[2] / 2], [Math.hypot(...d) / 2 + 0.006, w * 0.86, w * 0.86], LEAD, { q: along(d), r: w, e: 2 }));
+    };
+    // a loose circle: the radius wanders a little and the pressure changes, as with a hand
+    const circle = (R: number, z: number, n: number, w: number, seed: number, when: number, shown: (a: number) => number = () => 1) => {
+      const at = (i: number): V3 => {
+        const a = (i / n) * Math.PI * 2 + seed, k = R * (1 + 0.007 * Math.sin(a * 2 + seed * 5) + 0.004 * Math.sin(a * 5 + seed));
+        return [Math.cos(a) * k + 0.012 * Math.sin(seed * 9), Math.sin(a) * k + 0.012 * Math.cos(seed * 7), z];
+      };
       for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2;
-        out.push(block([Math.cos(a) * R, Math.sin(a) * R, z], [h[0], (Math.PI * R * h[1]) / n, h[2]], c, { q: turn("z", a), r }));
+        const a = (i / n) * Math.PI * 2 + seed;
+        stroke(at(i), at(i + 1), w * (0.72 + 0.4 * Math.sin(a * 1.5 + seed * 3) ** 2) * shown(a), when + (i / n) * 0.3);
       }
     };
-    ring(44, 2.02, -0.1, [0.15, 1.12, 0.62], C.body);
-    ring(66, 2.2, 0.0, [0.045, 0.62, 0.26], C.metal, 0.02);
-    ring(40, 1.76, 0.42, [0.1, 1.12, 0.16], C.black);
-    ring(36, 1.58, 0.24, [0.07, 1.12, 0.12], C.metal, 0.02);
-    out.push(block([0, 2.05, 0.56], [0.07, 0.07, 0.07], C.red, { r: 0.07, e: 0.8 }));
-    const open = lerp(0.28, 0.98, span(q, 0.12, 0.72));
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * Math.PI * 2 + open * 0.9;
-      out.push(block([Math.cos(a) * (open + 0.56), Math.sin(a) * (open + 0.56), 0.02 + i * 0.006], [0.58, 0.66, 0.012], C.body, { q: turn("z", a + 0.42), r: 0.012 }));
+    // the side of the barrel is drawn only where it faces the visitor
+    const facing = (a: number) => rotate(view, [Math.cos(a), Math.sin(a), 0])[2], side = (a: number) => span(facing(a), 0, 0.1);
+    circle(2.1, front, 60, 0.017, 0.4, 0); circle(2.12, front, 52, 0.009, 2.3, 0.12);
+    circle(1.74, front, 52, 0.014, 1.2, 0.18); circle(1.71, front, 44, 0.007, 4.1, 0.26);
+    circle(2.1, back, 60, 0.015, 3.2, 0.34, side);
+    const zero = Math.atan2(-rotate(view, [1, 0, 0])[2], rotate(view, [0, 1, 0])[2]);
+    for (const a of [zero, zero + Math.PI]) stroke([Math.cos(a) * 2.1, Math.sin(a) * 2.1, front], [Math.cos(a) * 2.1, Math.sin(a) * 2.1, back], 0.015, 0.5);
+    for (let i = 0; i < 84; i++) {
+      const a = (i / 84) * Math.PI * 2 + rnd(i) * 0.03, x = Math.cos(a) * 2.1, y = Math.sin(a) * 2.1;
+      stroke([x, y, front - 0.12 - rnd(i + 9) * 0.1], [x, y, front - 0.55 - rnd(i + 5) * 0.5], (0.005 + 0.007 * rnd(i + 3)) * side(a), 0.55 + (i / 84) * 0.25);
     }
+    // shading on the lower part of the rim
+    for (let i = 0; i < 34; i++) {
+      const a = -2.5 + i * 0.062, r = 1.77 + rnd(i + 20) * 0.05, R = 2.06 - rnd(i + 30) * 0.08;
+      stroke([Math.cos(a) * r, Math.sin(a) * r, front], [Math.cos(a + 0.09) * R, Math.sin(a + 0.09) * R, front], 0.007, 0.6 + i * 0.006);
+    }
+    // the iris: seven straight blades around the opening
+    const open = lerp(0.33, 1.3, span(q, 0.12, 0.72)), hole = 0.1;
+    circle(1.5, hole, 44, 0.01, 5.5, 0.4);
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2 + open * 0.8, b = a + (Math.PI * 2) / 7, p: V3 = [Math.cos(a) * open, Math.sin(a) * open, hole];
+      const dx = Math.cos(b) * open - p[0], dy = Math.sin(b) * open - p[1], l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l, m = p[0] * ux + p[1] * uy;
+      const far = -m + Math.sqrt(Math.max(0, m * m - open * open + 2.25)); // where the blade meets the iris circle
+      stroke(p, [p[0] + ux * far, p[1] + uy * far, hole], 0.012, 0.6 + i * 0.03);
+    }
+    // two short lines for the light on the glass
+    for (const [R, w] of [[1.6, 0.011], [1.54, 0.007]]) for (let i = 0; i < 9; i++) {
+      const a = 2.0 + i * 0.07;
+      stroke([Math.cos(a) * R, Math.sin(a) * R, front - 0.1], [Math.cos(a + 0.075) * R, Math.sin(a + 0.075) * R, front - 0.1], w * Math.sin(((i + 0.7) / 9.4) * Math.PI), 0.85);
+    }
+    // the picture, in coloured pencil: each pixel appears when the iris has opened wide enough
     let n = 0;
     for (let y = -3; y <= 3; y++)
       for (let x = -3; x <= 3; x++) {
         if (x * x + y * y > 12) continue;
-        const c = C[RELAYS[(n * 5) % 12]];
-        out.push(block([x * 0.36, y * 0.36, -0.55 + 0.14 * Math.sin(q * 6 + n)], [0.155, 0.155, 0.1], c, { e: 0.5 }));
-        n++;
+        const k = 0.15 * span(open * 0.93 - Math.hypot(x, y) * 0.32, 0, 0.16) * span(drawn, 0.7, 1), c = C[RELAYS[(n++ * 5) % 12]];
+        if (k > 0.004) out.push(block([x * 0.33, y * 0.33, hole - 0.05], [k, k, 0.012], [c[0] * 0.75, c[1] * 0.75, c[2] * 0.75], { q: turn("z", (rnd(n) - 0.5) * 0.12), r: 0.012, e: 2 }));
       }
-    return place(out, lerp(-0.95, -0.12, smooth(clamp(q * 1.2))), lerp(0.3, 0.06, q));
+    return place(out, yaw, pitch);
   },
 };
 
@@ -104,22 +146,23 @@ const steps: Scene = {
   },
 };
 
-// 2020: a real QR code for https://itsmohanraj.com. It starts small and far away.
+// 2020: a real QR code for https://linkedin.com/in/mohanraj-parthasarathy. It starts small and far away.
 const QR = [
-  "1111111001001011001111111", "1000001000111101001000001", "1011101011101001101011101", "1011101001110011101011101",
-  "1011101000100111001011101", "1000001001000001001000001", "1111111010101010101111111", "0000000011101100100000000",
-  "1110111110110111111000100", "0011000100110000101000001", "1000101011000100011110111", "1101010110010101010110010",
-  "1101001000001100111001011", "0100100010011100101001001", "1011101110111110101100111", "0100100011001111001010010",
-  "1111101011110101111111000", "0000000010010001100011010", "1111111011100101101011011", "1000001011010110101000110",
-  "1011101011001100111111011", "1011101001111000100111100", "1011101010011001000010001", "1000001010101111101011010",
-  "1111111010111011111100011",
+  "11111110100111000010001111111", "10000010111010100110101000001", "10111010001111101111101011101", "10111010001001101101001011101",
+  "10111010111100100010001011101", "10000010100100001110101000001", "11111110101010101010101111111", "00000000101110000011100000000",
+  "11100110111000011000111110011", "10011100111000011101001100011", "01101010100101111101001001101", "10101100010000100010110011000",
+  "01111010010110010000101100001", "11010101100010111101101100011", "00101011011010110001001100001", "00001001000110101011100110000",
+  "00101011001010001000101100001", "00110000010000010101101100111", "11111011010101111111010011001", "00010001111000110001010010000",
+  "11011111011000001001111111010", "00000000100110111000100011101", "11111110010110110110101010001", "10000010101000000011100010001",
+  "10111010000010011001111111000", "10111010011110011100110011101", "10111010110111111000010010011", "10000010110010110000111001000",
+  "11111110101100010001110001001",
 ];
 const code: Scene = {
   blocks: (q) => {
-    const s = 0.166, near = span(q, 0.1, 0.62);
+    const s = 3.9 / QR.length, mid = (QR.length - 1) / 2, near = span(q, 0.1, 0.52);
     const out: Block[] = [block([0, 0, -0.08], [2.42, 2.42, 0.06], C.white, { r: 0.06 })];
     QR.forEach((row, y) => [...row].forEach((v, x) => {
-      if (v === "1") out.push(block([(x - 12) * s, (12 - y) * s, 0.03], [s * 0.505, s * 0.505, 0.06], C.black, { r: 0.008 }));
+      if (v === "1") out.push(block([(x - mid) * s, (mid - y) * s, 0.03], [s * 0.505, s * 0.505, 0.06], C.black, { r: 0.008 }));
     }));
     return place(out, lerp(1.15, 0, near), lerp(-0.35, 0, near), lerp(0.3, 0.88, near), [0, lerp(0.5, 0, near), 0]);
   },
@@ -236,7 +279,6 @@ const tools: Scene = {
       }
     return place(out, lerp(0.3, 0.78, q), 0.5, 0.76, [0, 0.1, 0]);
   },
-  live: true,
 };
 
 // 2025: front end, back end and database, with data moving between them.
@@ -263,7 +305,6 @@ const stack: Scene = {
     }
     return place(out, lerp(0.25, 0.7, q), lerp(0.62, 0.4, q), 0.84);
   },
-  live: true,
 };
 
 // 2026: one relay.
@@ -276,7 +317,6 @@ const one: Scene = {
     for (const [x, z, w] of [[-0.55, 0, 1], [0.55, 0, 1], [0, 0.32, 0], [0, -0.32, 0]]) out.push(block([x, -0.92, z], w ? [0.05, 0.22, 0.17] : [0.17, 0.22, 0.05], C.metal, { r: 0.02 }));
     return place(out, lerp(-1.2, 0.55, smooth(q)) + Math.sin(t * 0.5) * 0.08, 0.26, 1.12, [0, 0.05 + Math.sin(t * 0.9) * 0.05, 0]);
   },
-  live: true,
 };
 
 export const scenes: Scene[] = [lens, steps, code, relayBox, robot, letters, tools, stack, one];
