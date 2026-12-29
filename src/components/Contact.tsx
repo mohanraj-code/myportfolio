@@ -21,8 +21,8 @@ const Contact: React.FC = () => {
     {
       icon: Github,
       title: "GitHub",
-      value: "github.com",
-      link: "https://github.com",
+      value: "github.com/mohanraj-code",
+      link: "https://github.com/mohanraj-code",
     },
     {
       icon: Linkedin,

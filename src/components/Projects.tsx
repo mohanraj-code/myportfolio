@@ -11,63 +11,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
-
-interface Project {
-  title: string;
-  description: string;
-  image: string;
-  technologies: string[];
-  liveUrl: string;
-  githubUrl: string;
-}
+import { projects } from "@/data/projects";
 
 const Projects: React.FC = () => {
-  // Show only featured projects (first 3)
-  const featuredProjects: Project[] = [
-    {
-      title: "LMS - Line Management System",
-      description:
-        "Designed and developed RESTful APIs using Spring Boot for core LMS functionalities including login, mode selection, roster management, and production tracking with JWT-based authentication.",
-      image: "Enterprise line management system dashboard",
-      technologies: [
-        "Spring Boot",
-        "JWT",
-        "REST APIs",
-        "CSV Export",
-        "Task Scheduler",
-      ],
-      liveUrl: "#",
-      githubUrl: "#",
-    },
-    {
-      title: "Question Answer Bot",
-      description:
-        "Trained a Large Language Model (LLM) for domain-specific question answering using Retrieval-Augmented Generation (RAG) and deployed on Azure AI Studio for scalability.",
-      image: "AI chatbot interface with knowledge base",
-      technologies: [
-        "LLM",
-        "RAG",
-        "Azure AI Studio",
-        "Python",
-        "Machine Learning",
-      ],
-      liveUrl: "#",
-      githubUrl: "#",
-    },
-    {
-      title: "Multi QR Code Decoder",
-      description:
-        "Created an application that scans multiple QR codes simultaneously for manufacturing dock operations, optimizing forklift operator time through advanced image processing.",
-      image: "QR code scanning interface for logistics",
-      technologies: [
-        "Image Processing",
-        "QR Code Detection",
-        "Computer Vision",
-        "Manufacturing",
-      ],
-      year: "2019",
-    },
-  ];
+  const featuredProjects = projects.slice(0, 3);
 
   return (
     <section
@@ -90,8 +37,7 @@ const Projects: React.FC = () => {
           </h2>
           <div className="w-24 h-1 bg-gradient-to-r from-blue-500 to-purple-600 mx-auto mb-6"></div>
           <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            Here are some of my recent projects that showcase my skills and
-            passion for development
+            Systems I built for factories and service businesses
           </p>
         </motion.div>
 
@@ -113,6 +59,12 @@ const Projects: React.FC = () => {
                 <CardHeader>
                   <div className="flex justify-between items-start mb-2">
                     <CardTitle className="text-xl">{project.title}</CardTitle>
+                    <Badge
+                      variant="outline"
+                      className="ml-3 shrink-0 text-xs cursor-default select-none"
+                    >
+                      {project.year}
+                    </Badge>
                   </div>
                   <CardDescription className="text-gray-600 dark:text-gray-400">
                     {project.description}

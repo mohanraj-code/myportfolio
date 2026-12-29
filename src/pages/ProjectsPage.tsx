@@ -11,105 +11,20 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet";
-
-interface Project {
-  title: string;
-  description: string;
-  image: string;
-  technologies: string[];
-  year: string;
-}
+import { projects } from "@/data/projects";
 
 const ProjectsPage: React.FC = () => {
-  const projects: Project[] = [
-    {
-      title: "LMS - Line Management System",
-      description:
-        "Designed and developed RESTful APIs using Spring Boot for core LMS functionalities including login, mode selection, roster management, and production tracking with JWT-based authentication.",
-      image: "Enterprise line management system dashboard",
-      technologies: [
-        "Spring Boot",
-        "JWT",
-        "REST APIs",
-        "CSV Export",
-        "Task Scheduler",
-      ],
-      year: "2025",
-    }, 
-    {
-      title: "Question Answer Bot",
-      description:
-        "Trained a Large Language Model (LLM) for domain-specific question answering using Retrieval-Augmented Generation (RAG) and deployed on Azure AI Studio for scalability.",
-      image: "AI chatbot interface with knowledge base",
-      technologies: [
-        "LLM",
-        "RAG",
-        "Azure AI Studio",
-        "Python",
-        "Machine Learning",
-      ],
-      year: "2023-2024",
-    },
-    {
-      title: "Robotic Palletizing System",
-      description:
-        "Developed an AI-powered system for manufacturing industries that uses computer vision and machine learning to identify bin positions and send picking coordinates to robots.",
-      image: "Robotic automation system in manufacturing",
-      technologies: [
-        "Computer Vision",
-        "Machine Learning",
-        "Image Processing",
-        "Robotics",
-      ],
-      year: "2021",
-    },
-    {
-      title: "Multi QR Code Decoder",
-      description:
-        "Created an application that scans multiple QR codes simultaneously for manufacturing dock operations, optimizing forklift operator time through advanced image processing.",
-      image: "QR code scanning interface for logistics",
-      technologies: [
-        "Image Processing",
-        "QR Code Detection",
-        "Computer Vision",
-        "Manufacturing",
-      ],
-      year: "2019",
-    },
-    {
-      title: "Qbrother - Online Queue Management",
-      description:
-        "Solved WebSocket scaling issues across multiple VMs by implementing RabbitMQ as a shared message broker for real-time queue synchronization.",
-      image: "Queue management system dashboard",
-      technologies: [
-        "WebSocket",
-        "RabbitMQ",
-        "Distributed Systems",
-        "VM Scaling",
-      ],
-      year: "2023",
-    },
-    {
-      title: "DeskGee - Appointment Booking System",
-      description:
-        "Built a comprehensive appointment booking system using Spring Boot backend with real-time WebSocket communication and distributed services using Spring Cloud and RabbitMQ.",
-      image: "Modern appointment booking interface",
-      technologies: ["Spring Boot", "WebSocket", "Spring Cloud", "RabbitMQ"],
-      year: "2024",
-    },
-  ];
-
   return (
     <>
       <Helmet>
         <title>Projects - Mohanraj Parthasarathy</title>
         <meta
           name="description"
-          content="Explore all projects by Mohanraj Parthasarathy, showcasing enterprise backend solutions, AI/ML applications, and innovative software development projects."
+          content="Projects by Mohanraj Parthasarathy: Java and Spring Boot systems for factory floors, booking and queue platforms, and camera-based inspection."
         />
         <meta
           name="keywords"
-          content="projects, portfolio, backend development, Java, Spring Boot, AI, machine learning, enterprise solutions"
+          content="projects, portfolio, Java, Spring Boot, React, manufacturing software, computer vision"
         />
       </Helmet>
 
@@ -136,8 +51,7 @@ const ProjectsPage: React.FC = () => {
               </h1>
               <div className="w-24 h-1 bg-gradient-to-r from-blue-500 to-purple-600 mx-auto mb-6"></div>
               <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-                Explore my complete portfolio of projects showcasing my skills
-                and passion for development
+                Backend, full-stack and camera inspection work since 2019
               </p>
             </motion.div>
           </div>
@@ -162,7 +76,7 @@ const ProjectsPage: React.FC = () => {
                         </CardTitle>
                         <Badge
                           variant="outline"
-                          className="text-xs cursor-default select-none"
+                          className="ml-3 shrink-0 text-xs cursor-default select-none"
                         >
                           {project.year}
                         </Badge>

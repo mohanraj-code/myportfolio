@@ -32,15 +32,20 @@ const Hero: React.FC = () => {
             transition={{ delay: 0.2 }}
             className="mb-12"
           >
-            <p className="text-xl md:text-2xl text-gray-600 dark:text-gray-400 leading-relaxed font-light mb-8">
-              I'm a{" "}
+            <h1 className="text-4xl md:text-6xl font-bold text-gray-900 dark:text-gray-100 mb-4">
+              Mohanraj Parthasarathy
+            </h1>
+            <p className="text-xl md:text-2xl font-semibold mb-8">
               <span className="bg-gradient-to-r from-blue-500 to-purple-600 bg-clip-text text-transparent">
-                Backend Developer
-              </span>{" "}
-              with 6+ years of experience building scalable enterprise
-              applications. I focus on clean architecture, efficient
-              problem-solving, and delivering reliable solutions that meet
-              business objectives.
+                Lead Engineer, Java and Spring Boot
+              </span>
+            </p>
+            <p className="text-xl md:text-2xl text-gray-600 dark:text-gray-400 leading-relaxed font-light mb-8">
+              I build software for manufacturing companies, mainly for product
+              inspection and production floor management. I started in 2018 with
+              C# desktop apps for camera-based inspection. Since late 2023, my
+              main backend work has been in Java and Spring Boot, with React for
+              the front end.
             </p>
           </motion.div>
 
@@ -55,9 +60,10 @@ const Hero: React.FC = () => {
               Core Technologies
             </h3>
             <div className="flex flex-wrap justify-center gap-3 max-w-3xl mx-auto">
-              {["Java & Spring Boot", "React & Angular", "AI Integration"].map(
+              {["Java & Spring Boot", "React & TypeScript", "C# & Computer Vision"].map(
                 (skill) => (
                   <Badge
+                    key={skill}
                     variant="secondary"
                     className="text-sm cursor-default select-none px-4 py-2 font-medium bg-white/80 dark:bg-gray-800/80 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-blue-300 dark:hover:border-blue-600 transition-all duration-200"
                   >

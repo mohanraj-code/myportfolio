@@ -11,7 +11,7 @@ interface SocialLink {
 const Footer: React.FC = () => {
   const socialLinks: SocialLink[] = [
     { href: "mailto:hello@itsmohanraj.com", label: "Email", icon: Mail },
-    { href: "https://github.com", label: "GitHub", icon: Github },
+    { href: "https://github.com/mohanraj-code", label: "GitHub", icon: Github },
     {
       href: "https://linkedin.com/in/mohanraj-parthasarathy",
       label: "LinkedIn",
@@ -53,7 +53,7 @@ const Footer: React.FC = () => {
 
           {/* Copyright */}
           <p className="text-gray-600 dark:text-gray-400 text-sm">
-            2025 © Mohanraj Parthasarathy
+            {new Date().getFullYear()} © Mohanraj Parthasarathy
           </p>
         </motion.div>
       </div>

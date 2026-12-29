@@ -10,24 +10,24 @@ interface SkillCategory {
 const Skills: React.FC = () => {
   const skillCategories: SkillCategory[] = [
     {
-      title: 'Programming Languages',
-      skills: ['Java', 'C#', 'JavaScript', 'Python']
+      title: 'Backend',
+      skills: ['Java 17 and 21', 'Spring Boot', 'Spring WebFlux', 'Spring Security', 'JWT', 'JPA / Hibernate', 'R2DBC', 'Quartz', 'WebSocket', 'RabbitMQ']
     },
     {
-      title: 'Backend Technologies',
-      skills: ['Spring Boot', 'RabbitMQ', 'WebSocket', 'REST APIs', 'JWT Authentication']
+      title: 'Frontend',
+      skills: ['React', 'TypeScript', 'JavaScript', 'Zustand', 'Material UI']
     },
     {
-      title: 'Frontend Technologies',
-      skills: ['ReactJS', 'Angular', 'HTML5', 'CSS3', 'JavaScript']
+      title: 'Databases',
+      skills: ['PostgreSQL', 'SQL Server', 'MySQL']
     },
     {
-      title: 'Cloud & Tools',
-      skills: ['Azure VM', 'Azure AI Studio', 'GitLab', 'Mech-Vision', 'WinForms', 'WPF']
+      title: 'Testing and Delivery',
+      skills: ['JUnit', 'Playwright', 'Docker', 'GitLab CI/CD']
     },
     {
-      title: 'AI/ML & Computer Vision',
-      skills: ['Large Language Models', 'RAG', 'Object Detection', 'Image Processing', 'Machine Learning']
+      title: 'Also Used',
+      skills: ['C# / .NET Framework', 'Python', 'OpenCV / Emgu CV', 'PyTorch', 'Azure']
     }
   ];
 
@@ -43,12 +43,12 @@ const Skills: React.FC = () => {
         >
           <h2 className="text-4xl md:text-5xl font-bold mb-6">
             <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-              Skills & Technologies
+              Skills
             </span>
           </h2>
           <div className="w-24 h-1 bg-gray-300 dark:bg-gray-600 mx-auto mb-6"></div>
           <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            Technologies and tools I use to bring ideas to life
+            What I have used in the projects above
           </p>
         </motion.div>
 
@@ -98,12 +98,11 @@ const Skills: React.FC = () => {
           className="mt-16 text-center"
         >
           <div className="bg-gradient-to-r from-blue-500 to-purple-600 rounded-2xl p-8 text-white">
-            <h3 className="text-2xl font-bold mb-4">Always Learning</h3>
+            <h3 className="text-2xl font-bold mb-4">Learning Now</h3>
             <p className="text-lg opacity-90 max-w-2xl mx-auto">
-              I'm constantly exploring new technologies and staying up-to-date
-              with the latest trends in enterprise development. Currently
-              focusing on advanced AI/ML integration, cloud technologies, and
-              scalable system architecture.
+              I'm building a small shop out of Spring Boot microservices to
+              practise service design, testing with Testcontainers, security and
+              messaging.
             </p>
           </div>
         </motion.div>

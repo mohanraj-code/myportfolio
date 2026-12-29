@@ -28,6 +28,8 @@ const Header: React.FC = () => {
   const navItems: NavItem[] = [
     { name: "About", href: "#about" },
     { name: "Projects", href: "/projects", isRoute: true },
+    { name: "Experience", href: "#experience" },
+    { name: "Skills", href: "#skills" },
   ];
 
   const handleNavClick = (item: NavItem, e: React.MouseEvent) => {

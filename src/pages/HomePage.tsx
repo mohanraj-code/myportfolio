@@ -4,6 +4,7 @@ import { useLocation } from "react-router-dom";
 import Hero from "@/components/Hero";
 import Projects from "@/components/Projects";
 import Experience from "@/components/Experience";
+import Skills from "@/components/Skills";
 
 const HomePage: React.FC = () => {
   const location = useLocation();
@@ -26,23 +27,23 @@ const HomePage: React.FC = () => {
   return (
     <>
       <Helmet>
-        <title>Mohanraj Parthasarathy - Backend Developer</title>
+        <title>Mohanraj Parthasarathy - Lead Engineer</title>
         <meta
           name="description"
-          content="Professional portfolio of Mohanraj Parthasarathy, a Backend Developer with expertise in Java, Spring Boot, React, Azure, and AI/ML technologies. Experienced in developing enterprise solutions and innovative projects."
+          content="Mohanraj Parthasarathy is a Lead Engineer in Chennai who builds Java, Spring Boot and React systems for manufacturing."
         />
         <meta
           name="keywords"
-          content="backend developer, Java, Spring Boot, React, Azure, AI, machine learning, portfolio"
+          content="lead engineer, Java, Spring Boot, React, manufacturing software, Chennai, portfolio"
         />
         <meta name="author" content="Mohanraj Parthasarathy" />
         <meta
           property="og:title"
-          content="Mohanraj Parthasarathy - Backend Developer"
+          content="Mohanraj Parthasarathy - Lead Engineer"
         />
         <meta
           property="og:description"
-          content="Professional portfolio showcasing enterprise development projects and AI/ML solutions"
+          content="Java, Spring Boot and React systems for manufacturing"
         />
         <meta property="og:type" content="website" />
       </Helmet>
@@ -51,6 +52,7 @@ const HomePage: React.FC = () => {
         <Hero />
         <Projects />
         <Experience />
+        <Skills />
       </main>
     </>
   );

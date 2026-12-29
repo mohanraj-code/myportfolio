@@ -10,13 +10,29 @@ interface Experience {
 }
 
 const Experience: React.FC = () => {
+  const company = "Ziliconcloud (formerly Mothercode Software Systems), Chennai";
+
   const experience: Experience[] = [
     {
-      title: "Backend Developer",
-      company: "Mothercode Software Systems Private Limited",
-      period: "2018 - Present",
+      title: "Lead Engineer",
+      company,
+      period: "2024 - Present",
       description:
-        "Develop enterprise backend solutions using Java, Spring Boot, and AI/ML technologies. Collaborate with cross-functional teams to analyze requirements and ensure project goals are achieved.",
+        "Lead two people and take systems from the first commit to the client's site. Started the backends of a line management system and an operations dashboard in Java and Spring Boot, and work on their React screens.",
+    },
+    {
+      title: "Senior System Analyst",
+      company,
+      period: "2023 - 2024",
+      description:
+        "Moved to backend work in Java and Spring Boot. Built services for queue, check-in and appointment platforms with a team, and question answering chatbots in Python.",
+    },
+    {
+      title: "System Analyst",
+      company,
+      period: "2018 - 2023",
+      description:
+        "Built C# and .NET Framework desktop apps for camera-based inspection, QR code reading and robot integration.",
     },
   ];
 
@@ -41,7 +57,7 @@ const Experience: React.FC = () => {
           </h2>
           <div className="w-24 h-1 bg-gradient-to-r from-blue-500 to-purple-600 mx-auto mb-6"></div>
           <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            My professional journey and career highlights
+            At one company since 2018, from C# to Java
           </p>
         </motion.div>
 
@@ -71,16 +87,16 @@ const Experience: React.FC = () => {
                     <CardHeader>
                       <CardTitle className="text-xl">{job.title}</CardTitle>
                       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-                        <span className="text-blue-600 font-semibold">
+                        <span className="text-blue-600 dark:text-blue-400 font-semibold">
                           {job.company}
                         </span>
-                        <span className="text-gray-500 text-sm">
+                        <span className="text-gray-500 dark:text-gray-400 text-sm">
                           {job.period}
                         </span>
                       </div>
                     </CardHeader>
                     <CardContent>
-                      <p className="text-gray-600">{job.description}</p>
+                      <p className="text-gray-600 dark:text-gray-400">{job.description}</p>
                     </CardContent>
                   </Card>
                 </motion.div>
