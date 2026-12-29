@@ -117,11 +117,13 @@ theme: {
 
 ### Content
 
-Update the content in:
-- `src/components/Hero.tsx` - Personal information and skills
-- `src/components/Projects.tsx` - Featured projects
-- `src/components/Experience.tsx` - Work experience
-- `src/pages/ProjectsPage.tsx` - Complete projects list
+The home page is one scroll story, with a chapter per year:
+- `src/story/chapters.ts` - the text, years and page colours
+- `src/story/scenes.ts` - the 3D scene for each chapter, in the same order
+- `src/story/engine.ts` - draws the scenes with WebGL 2 and links them to the scroll position
+- `src/components/Story.tsx` - the page itself
+
+`npm run build` also writes the finished text and styles into `dist/index.html` (`tools/prerender.mjs`). Visitors get the text first, then the small 3D engine. React runs only in development and during the build.
 
 ## 📝 Scripts
 
